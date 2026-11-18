@@ -93,6 +93,11 @@ public function example(
 - For structured data, prefer typed classes (DTOs) with public typed properties and default values over plain `array`. Arrays lose type information; typed objects let PHPStan catch errors at analysis time and give full IDE support.
 - Don't add comments referencing specific bug fixes, issues, or tickets ("fixes #123", "workaround for bug X", "added in PR #456"). Only write comments with general validity that explain non-obvious logic any reader would benefit from. Git history provides the fix-specific context and doesn't rot over time.
 
+### Deprecations
+- Mark a deprecated element with the `#[\Deprecated]` attribute, not the `@deprecated` annotation
+- It always carries `since:`, the first released version in which the element was deprecated in any form (`@deprecated`, `trigger_error()`, the attribute), i.e. the lowest tag containing that commit: `#[\Deprecated('use getUntrustedValues()', since: '3.1.10')]`
+- Write `'X.Y'` for an x.y.0 release and `'X.Y.Z'` otherwise; a deprecation not yet released takes the version of the branch-alias in `composer.json`
+
 ### Documentation
 
 The full [Nette Coding Standard](../../docs/contributing/coding-standard.md) is bundled with the plugin; read it for rules this skill does not cover.
