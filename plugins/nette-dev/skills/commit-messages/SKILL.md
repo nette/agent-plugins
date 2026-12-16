@@ -50,7 +50,8 @@ Use multi-line messages when the "why" isn't obvious from the subject alone.
 - Work in progress: `wip`
 
 ### Routine/Maintenance Commits
-Keep these simple, no additional context needed:
+The whole message is just this word or phrase. Never explain what was changed or why, neither in the subject nor in a description:
 - `vendor` - dependency updates
-- `cs` - coding style fixes
+- `cs` - changes made only for the coding style
+- `phpstan fixes` - changes made only to satisfy PHPStan
 - `typos` - typo corrections
