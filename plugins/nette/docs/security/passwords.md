@@ -38,7 +38,7 @@ services:
 	security.passwords: Nette\Security\Passwords(::PASSWORD_BCRYPT, [cost: 12])
 ```
 
-## `static bcrypt(?int $cost=null): Passwords` (since 3.2.6)
+## `static bcrypt(?int $cost=null): Passwords`
 
 Creates an instance configured for the bcrypt algorithm. The `$cost` parameter sets the hashing speed described above; if you omit it, the PHP default is used.
 
@@ -46,7 +46,7 @@ Creates an instance configured for the bcrypt algorithm. The `$cost` parameter s
 $passwords = Passwords::bcrypt(12);
 ```
 
-## `static argon2id(?int $memoryCost=null, ?int $timeCost=null, ?int $threads=null): Passwords` (since 3.2.6)
+## `static argon2id(?int $memoryCost=null, ?int $timeCost=null, ?int $threads=null): Passwords`
 
 Creates an instance configured for the Argon2id algorithm. Omitted parameters are left to the PHP defaults. If PHP was built without Argon2 support, the method throws `Nette\NotSupportedException`.
 

@@ -189,7 +189,8 @@ An overview and description of all the tags available by default in the Latte te
 | `{input}` | [renders a form control](../forms/rendering.md#label-input) |
 | `{inputError}` | [prints the error message of a form control](../forms/rendering.md#inputerror) |
 | `n:name` | [activates a form control](../forms/rendering.md#nname) |
-| `{formContainer}` … `{/formContainer}` | [renders a form container](../forms/rendering.md#special-cases) |
+| `{repeater}` … `{/repeater}` | [renders the items of a dynamic container](https://doc.nette.org/en/forms/repeater#toc-rendering-in-latte) |
+| `n:repeater-add`, `n:repeater-remove` | [buttons that add and remove repeater items](https://doc.nette.org/en/forms/repeater#toc-rendering-in-latte) |
 
 **Available only with Nette Assets**
 

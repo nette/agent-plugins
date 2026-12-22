@@ -1,5 +1,107 @@
 # Upgrading
 
+Contents:
+
+- [Upgrading to Version 4.0](#upgrading-to-version-40)
+  - [New Features](#new-features)
+  - [Changes in Behavior](#changes-in-behavior)
+  - [Error Messages and Translations](#error-messages-and-translations)
+  - [JavaScript](#javascript)
+  - [Latte](#latte)
+  - [Removed and Deprecated](#removed-and-deprecated)
+  - [For Authors of Custom Controls and Renderers](#for-authors-of-custom-controls-and-renderers)
+- [Upgrading to Version 3.3](#upgrading-to-version-33)
+- [Upgrading to Version 3.1](#upgrading-to-version-31)
+- [Upgrading to Version 3.0](#upgrading-to-version-30)
+- [Upgrading to Version 2.4](#upgrading-to-version-24)
+- [Upgrading to Version 2.3](#upgrading-to-version-23)
+
+
+## Upgrading to Version 4.0
+
+Nette Forms 4.0 requires PHP 8.4 and nette/utils 4.1. If you render forms with Latte, you need Latte 3.1.5 or newer.
+
+### New Features
+
+- Meet the new [Repeater](https://doc.nette.org/en/forms/repeater), a container with a dynamic number of items that the user can add and remove directly in the browser, without anything being sent to the server.
+- Validation rules are [objects](validation.md#custom-rules-and-conditions), such as `new Validation\LengthValidator(min: 3)`, and you can write your own just as easily.
+- Every error message has a stable [identifier](configuration.md), such as `forms.length.min`, so translations no longer have to depend on the English text.
+- New controls [addUrl()](controls.md#addurlstring-name-labelnull-int-maxlengthnull-textinput) and [addPhone()](controls.md#addphonestring-name-labelnull-int-maxlengthnull-textinput), and suggestions in a text field via [setSuggestions()](controls.md#addtextstring-name-labelnull-int-colsnull-int-maxlengthnull-textinput).
+- [Mapping to classes](in-presenter.md#mapping-to-classes) supports readonly classes and reports a value that has nowhere to go.
+
+### Changes in Behavior
+
+Your forms keep working, but some of them may behave differently:
+
+- The maximum length set by `setMaxLength()` is now checked on the server too, so a longer text makes the form invalid.
+- Adding a rule that the control already has, with the same argument, replaces it instead of adding a second one. That's how you change the message of a rule added by `addEmail()` and similar methods.
+- The `MinLength`, `MaxLength` and `Length` rules on `CheckboxList`, `MultiSelectBox` and multiple upload count the selected items, and their messages speak of items, not characters.
+- `addMultiUpload()` always returns an array, empty if nothing was uploaded, and `setNullable()` can no longer be used with it.
+- `addFloat()` renders a text field with `inputmode="decimal"` instead of `<input type="number">`, so that a decimal comma works in every browser. If you want the `number` type, set it with `setHtmlType('number')` together with `setHtmlAttribute('step', 'any')`.
+- The arguments of the built-in rules are checked as soon as the rule is added, so for example `Form::Range` without two bounds throws an exception right away, not only when the form is submitted.
+- When mapping to a class, a value with no property or constructor parameter to go to throws an exception, as does a required parameter without a value.
+- The `Form::initialize()` method was removed. The form creates the HTTP request by itself; if you need to pass your own, use [setSubmissionSource()](standalone.md#custom-http-request).
+
+### Error Messages and Translations
+
+- The translator receives the default messages the same way as before, that is the English text of version 3 and the number, so existing translations work unchanged. You can now translate them by stable identifiers, see [Translating](rendering.md#translating). Without a translator, the English text of a few messages has changed (images, the type of an uploaded file, a length with equal bounds, the number of selected items).
+- The `Nette\Forms\Validator::$messages` array is empty by default and contains only the texts you override. Your overrides work as before.
+- The `SelectBox::Valid` and `UploadControl::Valid` constants now contain message identifiers (`forms.selectBox`, `forms.upload`) instead of the former strings; this matters only if you used their values literally.
+
+### JavaScript
+
+- The script is now distributed only as the npm package `nette-forms`; the Composer package no longer contains the `src/assets/netteForms.js` file. Load it from the CDN as `nette-forms@4`, or install it via npm, see [JavaScript Validation](validation.md#javascript-validation).
+- The package defines its exports, so it can only be imported as `nette-forms`, not by a path to a file inside it.
+- The `Nette.webalize()` function was removed.
+
+### Latte
+
+- The `{formContainer}` and `{formContext}` tags are deprecated, use [`{form scope name}`](rendering.md#form) instead.
+- The `{formPrint}` and `{formClassPrint}` tags are deprecated, call `Nette\Forms\Blueprint::latte($form)` and `Nette\Forms\Blueprint::dataClass($form)` instead.
+- Arguments of the `{input}` and `{label}` tags are separated from the name by a comma: `{input name, class: foo}`. The form without a comma is deprecated.
+
+### Removed and Deprecated
+
+- The `CsrfProtection` class was removed together with the constants related to it. Protection against CSRF is built into the form, see [Vulnerability Protection](in-presenter.md#vulnerability-protection).
+- The `IControl`, `IFormRenderer` and `ISubmitterControl` aliases were removed, use `Control`, `FormRenderer` and `SubmitterControl`.
+- The uppercase constants such as `Form::FILLED` now report a deprecation, use `Form::Filled` etc. The same applies to the methods deprecated in 3.x versions: `addImage()`, `setAttribute()`, `setType()`, `getSeparatorPrototype()`, `addOptionAttributes()`, `getUnsafeValues()` and `addProtection()`.
+- The `Validator::validate*()` methods are deprecated, use the validator objects from the `Nette\Forms\Validation` namespace.
+
+### For Authors of Custom Controls and Renderers
+
+Submitted data now travels to the controls layer by layer through the containers, which is exactly the mechanism that made Repeater possible. Nothing changes for ordinary form usage; the change concerns exclusively authors of custom form controls and low-level data reading:
+
+- The `Form::getHttpData()` method is deprecated. All submitted data is returned by `getSubmittedData()` (beware, raw and unsanitized) and reading individual values is shown in the [low-level fields](controls.md#low-level-fields) chapter.
+- The protected `BaseControl::getHttpData()` method for custom control authors is deprecated, the replacement is `getSubmittedValue()`. The optional second parameter is no longer a part of the HTML name, but a key:
+
+```php
+// 3.x
+$value = $this->getHttpData(Form::DataLine);
+$day = $this->getHttpData(Form::DataLine, '[day]');
+
+// 4.0
+$value = $this->getSubmittedValue(Form::DataLine);
+$day = $this->getSubmittedValue(Form::DataLine, 'day');
+```
+
+- The `Form::DataKeys` constant was renamed to `Form::DataArray` (the old name remains as a deprecated alias) and a new `Form::DataList` constant takes over the former meaning of an HTML name ending with `[]`: it returns an array of values renumbered from zero.
+- The `Helpers::extractHttpData()` method is deprecated, sanitization of raw data is now provided by `Helpers::sanitizeData()`.
+- The value of a control is read using the component name. An overridden HTML `name` attribute works as in 3.x, i.e. as an absolute pointer into the submitted data. Custom controls that overrode the `getHtmlName()` method itself instead of the attribute must newly adjust the data reading as well.
+
+The deprecated methods still work and report a deprecation notice when called. The `getSubmittedValue()` method as well as its deprecated predecessor `getHttpData()` on a control work correctly even inside a Repeater.
+
+Other changes for those who extend the library:
+
+- The `Control` interface declares everything the framework calls on a control, such as `loadHttpData()`, `isFilled()`, `getRules()`, `getControl()` or `getLabel()`. A class that implements the interface directly must add the missing methods; descendants of `BaseControl` have them.
+- Native types were added throughout the library, so methods you override need matching signatures.
+- `Helpers::exportRules()` is deprecated, use `ClientRuleExporter::export()`.
+- When a rule is added, `TextInput`, `TextArea` and `UploadControl` no longer write the `type`, `maxlength`, `min`, `max`, `pattern` or `accept` attributes into `getControlPrototype()`; they are derived from the rules when the control is rendered.
+- `Rule` is a readonly object whose properties are set in the constructor, and a filter added by `addFilter()` is represented by a `Validation\CallbackFilter` object instead of a closure.
+- `Container::addComponent()` accepts only form controls and containers.
+- The `BaseControl::$disabled` property is a `bool`; choice controls keep their disabled items separately.
+
+The complete list of changes, including those affecting only rare cases, can be found in the [upgrading guide in the repository](https://github.com/nette/forms/blob/master/docs/upgrading.md).
+
 ## Upgrading to Version 3.3
 
 - the automatic CSRF protection switched from `isSameSite()` to `isFrom(FetchSite::SameOrigin)` and became stricter: requests coming from subdomains no longer pass

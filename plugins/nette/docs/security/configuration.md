@@ -28,7 +28,9 @@ security:
 			data: ...
 ```
 
-(since 3.2.6) Instead of a plain-text password, you can enter its [hash](passwords.md); it is recognized automatically. Because both passwords and hashes may contain characters with special meaning in NEON, we recommend always enclosing them in quotes.
+A user listed without `roles`, like `johndoe`, has an empty list of roles. How to grant rights to anyone who is logged in is shown in [Access Control](authorization.md#how-voters-reach-a-decision).
+
+Instead of a plain-text password, you can enter its [hash](passwords.md); it is recognized automatically. Because both passwords and hashes may contain characters with special meaning in NEON, we recommend always enclosing them in quotes.
 
 ```neon
 security:
@@ -51,7 +53,7 @@ security:
 		poll:
 ```
 
-(since 3.2.6) And finally the access rules. Each rule is a triple of role, resource, and privilege; an omitted or `null` item means “all”, and a bare string allows or denies the role everything.
+And finally the access rules. Each rule is a triple of role, resource, and privilege; an omitted or `null` item means “all”, and a bare string allows or denies the role everything.
 
 ```neon
 security:
@@ -64,7 +66,7 @@ security:
 			- [banned, comment, add]
 ```
 
-If you need more complex rules, such as conditions verified by a callback (assertions), register your own authorizator as shown in [ACL](acl.md#adding-as-a-service). When you do, define the roles, resources, and rules in that authorizator rather than here, otherwise you would end up with two competing `Nette\Security\Permission` services.
+The ACL created this way is one of the [voters](authorization.md#may-this-user-edit-this-article) of the current user. Rules that depend on a particular object, such as an article that only its author may edit, don't belong here; write your own voter for them. If you need conditions verified by a callback (assertions), build the ACL in PHP as shown in [ACL](acl.md#adding-as-a-service). When you do, define the roles, resources, and rules there rather than here, otherwise you would end up with two competing `Nette\Security\Permission` services.
 
 ## User Storage
 
@@ -77,11 +79,13 @@ security:
 		expiration: 30 minutes        # (string) default is not set
 
 		# where to store information about the logged-in user
-		storage: session              # (session|cookie) default is session
+		storage: session              # (session|cookie|memory) default is session
 
 		# keep the identity available after logout and expiration
 		persistIdentity: true         # (bool) defaults to true
 ```
+
+The `memory` storage keeps the login only until the end of the script, it is meant for tests and CLI scripts.
 
 If you choose `cookie` as the storage, you can also set these options:
 
@@ -105,7 +109,9 @@ These services are added to the DI container:
 | Name | Type | Description |
 | --- | --- | --- |
 | `security.authenticator` | [Nette\Security\Authenticator](https://api.nette.org/security/master/Nette/Security/Authenticator.html) | [authenticator](authentication.md) |
-| `security.authorizator` | [Nette\Security\Authorizator](https://api.nette.org/security/master/Nette/Security/Authorizator.html) | [authorizer](authorization.md) |
+| `security.authorizator` | [Nette\Security\Permission](https://api.nette.org/security/master/Nette/Security/Permission.html) | [ACL](acl.md) from the configuration |
 | `security.passwords` | [Nette\Security\Passwords](https://api.nette.org/security/master/Nette/Security/Passwords.html) | [password hashing](passwords.md) |
 | `security.user` | [Nette\Security\User](https://api.nette.org/security/master/Nette/Security/User.html) | current user |
 | `security.userStorage` | [Nette\Security\UserStorage](https://api.nette.org/security/master/Nette/Security/UserStorage.html) | [storage](#user-storage) |
+
+Every service implementing [Nette\Security\Voter](https://api.nette.org/security/master/Nette/Security/Voter.html) is added to the `security.user` service as a [voter](authorization.md#may-this-user-edit-this-article).

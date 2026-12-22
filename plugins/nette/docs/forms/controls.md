@@ -5,8 +5,10 @@ Contents:
 - [`addText(string $name, $label=null, ?int $cols=null, ?int $maxLength=null): TextInput`](#addtextstring-name-labelnull-int-colsnull-int-maxlengthnull-textinput)
 - [`addTextArea(string $name, $label=null): TextArea`](#addtextareastring-name-labelnull-textarea)
 - [`addInteger(string $name, $label=null): TextInput`](#addintegerstring-name-labelnull-textinput)
-- [`addFloat(string $name, $label=null): TextInput` (since 3.1.12)](#addfloatstring-name-labelnull-textinput-since-3112)
+- [`addFloat(string $name, $label=null): TextInput`](#addfloatstring-name-labelnull-textinput)
 - [`addEmail(string $name, $label=null, int $maxLength=255): TextInput`](#addemailstring-name-labelnull-int-maxlength255-textinput)
+- [`addUrl(string $name, $label=null, ?int $maxLength=null): TextInput`](#addurlstring-name-labelnull-int-maxlengthnull-textinput)
+- [`addPhone(string $name, $label=null, ?int $maxLength=null): TextInput`](#addphonestring-name-labelnull-int-maxlengthnull-textinput)
 - [`addPassword(string $name, $label=null, ?int $cols=null, ?int $maxLength=null): TextInput`](#addpasswordstring-name-labelnull-int-colsnull-int-maxlengthnull-textinput)
 - [`addCheckbox(string $name, $caption=null): Checkbox`](#addcheckboxstring-name-captionnull-checkbox)
 - [`addCheckboxList(string $name, $label=null, ?array $items=null): CheckboxList`](#addcheckboxliststring-name-labelnull-array-itemsnull-checkboxlist)
@@ -15,15 +17,16 @@ Contents:
 - [`addMultiSelect(string $name, $label=null, ?array $items=null, ?int $size=null): MultiSelectBox`](#addmultiselectstring-name-labelnull-array-itemsnull-int-sizenull-multiselectbox)
 - [`addUpload(string $name, $label=null): UploadControl`](#adduploadstring-name-labelnull-uploadcontrol)
 - [`addMultiUpload(string $name, $label=null): UploadControl`](#addmultiuploadstring-name-labelnull-uploadcontrol)
-- [`addDate(string $name, $label=null): DateTimeControl` (since 3.1.14)](#adddatestring-name-labelnull-datetimecontrol-since-3114)
-- [`addTime(string $name, $label=null, bool $withSeconds=false): DateTimeControl` (since 3.1.14)](#addtimestring-name-labelnull-bool-withsecondsfalse-datetimecontrol-since-3114)
-- [`addDateTime(string $name, $label=null, bool $withSeconds=false): DateTimeControl` (since 3.1.14)](#adddatetimestring-name-labelnull-bool-withsecondsfalse-datetimecontrol-since-3114)
-- [`addColor(string $name, $label=null): ColorPicker` (since 3.1.14)](#addcolorstring-name-labelnull-colorpicker-since-3114)
+- [`addDate(string $name, $label=null): DateTimeControl`](#adddatestring-name-labelnull-datetimecontrol)
+- [`addTime(string $name, $label=null, bool $withSeconds=false): DateTimeControl`](#addtimestring-name-labelnull-bool-withsecondsfalse-datetimecontrol)
+- [`addDateTime(string $name, $label=null, bool $withSeconds=false): DateTimeControl`](#adddatetimestring-name-labelnull-bool-withsecondsfalse-datetimecontrol)
+- [`addColor(string $name, $label=null): ColorPicker`](#addcolorstring-name-labelnull-colorpicker)
 - [`addHidden(string $name, mixed $default=null): HiddenField`](#addhiddenstring-name-mixed-defaultnull-hiddenfield)
 - [`addSubmit(string $name, $caption=null): SubmitButton`](#addsubmitstring-name-captionnull-submitbutton)
 - [`addButton(string $name, $caption=null): Button`](#addbuttonstring-name-captionnull-button)
 - [`addImageButton(string $name, ?string $src=null, ?string $alt=null): ImageButton`](#addimagebuttonstring-name-string-srcnull-string-altnull-imagebutton)
 - [`addContainer(string|int $name): Container`](#addcontainerstringint-name-container)
+- [`addRepeater(string $name, Closure $factory): Repeater`](#addrepeaterstring-name-closure-factory-repeater)
 - [Overview of Settings](#overview-of-settings)
 - [Omitted Values](#omitted-values)
 - [Disabling Inputs](#disabling-inputs)
@@ -45,11 +48,18 @@ $form->addText('name', 'Name:')
 
 Automatically validates UTF-8, trims leading and trailing whitespace, and removes line breaks that could be sent by an attacker.
 
-The maximum length can be limited using `setMaxLength()`. The [addFilter()](validation.md#modifying-input-values) method allows modifying the value entered by the user.
+The maximum length can be limited using `setMaxLength()`. It's not just a hint for the browser: Nette checks the length on the server as well, so a longer text sent by bypassing the browser makes the form invalid. The [addFilter()](validation.md#modifying-input-values) method allows modifying the value entered by the user.
 
-Using `setHtmlType()`, you can change the visual appearance of the text field to types like `search`, `tel`, or `url` as defined in the [specification](https://developer.mozilla.org/en-US/docs/Learn/Forms/HTML5_input_types). Remember that changing the type is purely visual and does not replace validation functionality. For the `url` type, it's advisable to add a specific [URL validation rule](validation.md#text-inputs).
+Using `setSuggestions()`, you can offer the user values to choose from as they type. The field remains a regular text input, so the user can still enter anything else:
 
-For other input types like `number`, `range`, `email`, `date`, `datetime-local`, `time`, and `color`, use specialized methods such as [addInteger](#addintegerstring-name-labelnull-textinput), [addFloat](#addfloatstring-name-labelnull-textinput-since-3112), [addEmail](#addemailstring-name-labelnull-int-maxlength255-textinput), [addDate](#adddatestring-name-labelnull-datetimecontrol-since-3114), [addTime](#addtimestring-name-labelnull-bool-withsecondsfalse-datetimecontrol-since-3114), [addDateTime](#adddatetimestring-name-labelnull-bool-withsecondsfalse-datetimecontrol-since-3114), and [addColor](#addcolorstring-name-labelnull-colorpicker-since-3114), which provide server-side validation. The types `month` and `week` are not yet fully supported by all browsers.
+```php
+$form->addText('city', 'City:')
+	->setSuggestions(['Prague', 'Brno', 'Ostrava']);
+```
+
+Using `setHtmlType()`, you can change the visual appearance of the text field to types like `search` as defined in the [specification](https://developer.mozilla.org/en-US/docs/Learn/Forms/HTML5_input_types). Remember that changing the type is purely visual and does not replace validation functionality.
+
+For other input types like `number`, `email`, `url`, `tel`, `date`, `datetime-local`, `time`, and `color`, use specialized methods such as [addInteger](#addintegerstring-name-labelnull-textinput), [addFloat](#addfloatstring-name-labelnull-textinput), [addEmail](#addemailstring-name-labelnull-int-maxlength255-textinput), [addUrl](#addurlstring-name-labelnull-int-maxlengthnull-textinput), [addPhone](#addphonestring-name-labelnull-int-maxlengthnull-textinput), [addDate](#adddatestring-name-labelnull-datetimecontrol), [addTime](#addtimestring-name-labelnull-bool-withsecondsfalse-datetimecontrol), [addDateTime](#adddatetimestring-name-labelnull-bool-withsecondsfalse-datetimecontrol), and [addColor](#addcolorstring-name-labelnull-colorpicker), which provide server-side validation. The types `month` and `week` are not yet fully supported by all browsers.
 
 An “empty value” can be set for the control. This acts somewhat like a default value, but if the user doesn't change it, the control returns an empty string or `null`.
 
@@ -83,7 +93,7 @@ $form->addInteger('year', 'Year:')
 
 The control renders as `<input type="number">`. Using the `setHtmlType()` method, you can change the type to `range` for display as a slider, or to `text` if you prefer a standard text field without the special behavior of the `number` type.
 
-## `addFloat(string $name, $label=null): TextInput` (since 3.1.12)
+## `addFloat(string $name, $label=null): TextInput`
 
 Adds an input field for entering a floating-point number (class [TextInput](https://api.nette.org/forms/master/Nette/Forms/Controls/TextInput.html)). Returns either a float or `null` if the user enters nothing.
 
@@ -93,9 +103,9 @@ $form->addFloat('level', 'Level:')
 	->addRule($form::Range, 'The level must be between %d and %d.', [0, 100]);
 ```
 
-The control renders as `<input type="number">`. Using the `setHtmlType()` method, you can change the type to `range` for display as a slider, or to `text` if you prefer a standard text field without the special behavior of the `number` type.
+The control renders as a text field with the `inputmode="decimal"` attribute, so mobile devices show a numeric keyboard. Unlike `<input type="number">`, it lets the user type a decimal comma in any browser; Nette accepts both a comma and a dot as the decimal separator.
 
-Nette and the Chrome browser accept both a comma and a dot as decimal separators. To enable this functionality in Firefox as well, it is recommended to set the `lang` attribute either for the specific control or for the entire page, for example, `<html lang="en">`.
+If you prefer the `number` type, for example to get the arrows for increasing and decreasing the value, set it with `setHtmlType('number')` and add `setHtmlAttribute('step', 'any')`, otherwise the browser accepts only whole numbers.
 
 ## `addEmail(string $name, $label=null, int $maxLength=255): TextInput`
 
@@ -108,6 +118,26 @@ $form->addEmail('email', 'E-mail:');
 Validates that the value is a valid email address. It does not check if the domain actually exists, only the syntax is verified. Automatically validates UTF-8 and trims leading and trailing whitespace.
 
 The maximum length can be limited using `setMaxLength()`. The [addFilter()](validation.md#modifying-input-values) method allows modifying the user-entered value. An empty value can be set using `setEmptyValue()`.
+
+## `addUrl(string $name, $label=null, ?int $maxLength=null): TextInput`
+
+Adds an input field for entering a web address (class [TextInput](https://api.nette.org/forms/master/Nette/Forms/Controls/TextInput.html)). If the user doesn't fill in the field, it returns an empty string `''`, or use `setNullable()` to make it return `null` instead.
+
+```php
+$form->addUrl('web', 'Website:');
+```
+
+Validates that the value is a valid URL. The user doesn't have to write the scheme: if they enter `nette.org`, the control returns `https://nette.org`. Renders as `<input type="url">`.
+
+## `addPhone(string $name, $label=null, ?int $maxLength=null): TextInput`
+
+Adds an input field for entering a phone number (class [TextInput](https://api.nette.org/forms/master/Nette/Forms/Controls/TextInput.html)). It renders as `<input type="tel">` with the `autocomplete="tel"` attribute, so mobile devices offer a numeric keyboard and browsers can fill in the user's number.
+
+```php
+$form->addPhone('phone', 'Phone:');
+```
+
+Phone numbers are written in so many ways around the world that the control does not check their format. If you need a specific format, add a [Pattern rule](validation.md#text-inputs).
 
 ## `addPassword(string $name, $label=null, ?int $cols=null, ?int $maxLength=null): TextInput`
 
@@ -255,7 +285,7 @@ The `MimeType` and `Image` rules detect the required type based on the file's si
 
 ## `addMultiUpload(string $name, $label=null): UploadControl`
 
-Adds a field for uploading multiple files at once (class [UploadControl](https://api.nette.org/forms/master/Nette/Forms/Controls/UploadControl.html)). Returns an array of [FileUpload](../http/request.md#overview-of-fileupload-methods) objects. The `FileUpload::hasFile()` method for each of them will return `true`.
+Adds a field for uploading multiple files at once (class [UploadControl](https://api.nette.org/forms/master/Nette/Forms/Controls/UploadControl.html)). Returns an array of [FileUpload](../http/request.md#overview-of-fileupload-methods) objects, or an empty array if the user didn't upload anything. The `FileUpload::hasFile()` method for each of them will return `true`.
 
 ```php
 $form->addMultiUpload('files', 'Files:')
@@ -268,7 +298,7 @@ Never trust the original file names returned by the `FileUpload::getName()` meth
 
 The `MimeType` and `Image` rules detect the required type based on the file's signature and do not verify its integrity. Whether an image is corrupted can be determined, for example, by attempting to [load it](../http/request.md#toimage-netteutilsimage).
 
-## `addDate(string $name, $label=null): DateTimeControl` (since 3.1.14)
+## `addDate(string $name, $label=null): DateTimeControl`
 
 Adds a field that allows the user to easily enter a date consisting of year, month, and day (class [DateTimeControl](https://api.nette.org/forms/master/Nette/Forms/Controls/DateTimeControl.html)).
 
@@ -287,7 +317,7 @@ $form->addDate('date', 'Date:')
 	->setFormat('Y-m-d');
 ```
 
-## `addTime(string $name, $label=null, bool $withSeconds=false): DateTimeControl` (since 3.1.14)
+## `addTime(string $name, $label=null, bool $withSeconds=false): DateTimeControl`
 
 Adds a field that allows the user to easily enter a time consisting of hours, minutes, and optionally seconds (class [DateTimeControl](https://api.nette.org/forms/master/Nette/Forms/Controls/DateTimeControl.html)).
 
@@ -305,7 +335,7 @@ $form->addTime('time', 'Time:')
 	->setFormat('H:i');
 ```
 
-## `addDateTime(string $name, $label=null, bool $withSeconds=false): DateTimeControl` (since 3.1.14)
+## `addDateTime(string $name, $label=null, bool $withSeconds=false): DateTimeControl`
 
 Adds a field that allows the user to easily enter both date and time, consisting of year, month, day, hours, minutes, and optionally seconds (class [DateTimeControl](https://api.nette.org/forms/master/Nette/Forms/Controls/DateTimeControl.html)).
 
@@ -324,7 +354,7 @@ $form->addDateTime('datetime')
 	->setFormat(DateTimeControl::FormatTimestamp);
 ```
 
-## `addColor(string $name, $label=null): ColorPicker` (since 3.1.14)
+## `addColor(string $name, $label=null): ColorPicker`
 
 Adds a color picker field (class [ColorPicker](https://api.nette.org/forms/master/Nette/Forms/Controls/ColorPicker.html)). The color is returned as a string in the format `#rrggbb`. If the user does not make a selection, it returns black `#000000`.
 
@@ -353,7 +383,7 @@ Adds a submit button (class [SubmitButton](https://api.nette.org/forms/master/Ne
 $form->addSubmit('submit', 'Submit');
 ```
 
-(since 3.3.0) The handler can be passed directly to the button as the third parameter `$onSubmit` instead of attaching it to the `onClick` event:
+The handler can be passed directly to the button as the third parameter `$onSubmit` instead of attaching it to the `onClick` event:
 
 ```php
 $form->addSubmit('submit', 'Submit', function (SubmitButton $button, $data): void {
@@ -425,6 +455,19 @@ The submitted data is then returned as a multi-dimensional structure:
 	],
 ]
 ```
+
+## `addRepeater(string $name, Closure $factory): Repeater`
+
+Adds a dynamic container (class [Repeater](https://api.nette.org/forms/master/Nette/Forms/Repeater.html)) whose items the user can add and remove in the browser. The function in the second parameter builds one item:
+
+```php
+$persons = $form->addRepeater('persons', function (Nette\Forms\Container $person) {
+	$person->addText('name', 'Name:');
+	$person->addEmail('email', 'E-mail:');
+});
+```
+
+Everything you need to know, from rendering to validating the number of items, is covered in a [separate chapter](https://doc.nette.org/en/forms/repeater).
 
 ## Overview of Settings
 
@@ -521,10 +564,14 @@ It's also possible to use controls that are only written in the template and not
 And after submission, we retrieve the value:
 
 ```php
-$data = $form->getHttpData($form::DataText, 'sel[]');
-$data = $form->getHttpData($form::DataText | $form::DataKeys, 'sel[]');
+use Nette\Forms\Helpers;
+
+$data = Helpers::sanitizeData(
+	$form::DataText | $form::DataList,
+	$form->getSubmittedData()['sel'] ?? null,
+);
 ```
 
-where the first parameter is the element type (`DataFile` for `type=file`, `DataLine` for single-line inputs like `text`, `password`, `email`, etc., and `DataText` for all others) and the second parameter `sel[]` corresponds to the HTML name attribute. We can combine the element type with the `DataKeys` value, which preserves the keys of the elements. This is particularly useful for `select`, `radioList`, and `checkboxList`.
+The `getSubmittedData()` method returns all submitted data exactly as it arrived in the HTTP request, i.e. raw. That's why we pass it through the `Helpers::sanitizeData()` method. Its first parameter specifies the element type (`DataFile` for `type=file`, `DataLine` for single-line inputs like `text`, `password`, `email`, etc., and `DataText` for all others) combined with an array type: `DataList` returns the values renumbered from zero, while `DataArray` preserves the keys of the elements, which is particularly useful for `select`, `radioList`, and `checkboxList`.
 
-Crucially, `getHttpData()` returns a sanitized value. In this case, it will always be an array of valid UTF-8 strings, regardless of what an attacker might try to submit to the server. This is analogous to working directly with `$_POST` or `$_GET`, but with the significant difference that it always returns clean data, just as you are accustomed to with standard Nette form controls.
+Crucially, `sanitizeData()` returns a sanitized value. In this case, it will always be an array of valid UTF-8 strings, regardless of what an attacker might try to submit to the server. This is analogous to working directly with `$_POST` or `$_GET`, but with the significant difference that it always returns clean data, just as you are accustomed to with standard Nette form controls.

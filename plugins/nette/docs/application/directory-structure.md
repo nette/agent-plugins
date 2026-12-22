@@ -350,7 +350,7 @@ app/Core/
 │   └── RouterFactory.php
 ├── Security/             ← authentication and authorization
 │   ├── Authenticator.php
-│   └── Authorizator.php
+│   └── AdminVoter.php
 ├── Logging/              ← logging and monitoring
 │   ├── SentryLogger.php
 │   └── FileLogger.php
