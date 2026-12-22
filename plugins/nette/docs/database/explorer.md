@@ -29,6 +29,7 @@ Contents:
   - [`aggregation(string $function, ?string $groupFunction = null): mixed`](#aggregationstring-function-string-groupfunction--null-mixed)
 - [Insert, Update & Delete](#insert-update--delete)
   - [`Selection::insert(iterable $data)`](#selectioninsertiterable-data)
+  - [`Selection::insertMany(iterable $data): int` (since 3.3.0)](#selectioninsertmanyiterable-data-int-since-330)
   - [`Selection::update(iterable $data): int`](#selectionupdateiterable-data-int)
   - [`Selection::delete(): int`](#selectiondelete-int)
   - [`ActiveRow::update(iterable $data): bool`](#activerowupdateiterable-data-bool)
@@ -54,7 +55,7 @@ Working with the Explorer begins by calling the `table()` method on the [Nette\D
 $books = $explorer->table('book'); // 'book' is the table name
 ```
 
-The method returns a [Selection](https://api.nette.org/database/master/Nette/Database/Table/Selection.html) object, which represents an SQL query. Additional methods can be chained to this object for filtering and sorting results. The query is assembled and executed only when the data is requested, for example, by iterating with `foreach`. Each row is represented by an [ActiveRow](https://api.nette.org/database/master/Nette/Database/Table/ActiveRow.html) object:
+The method returns a [Selection](https://api.nette.org/database/master/Nette/Database/Table/Selection.html) object, which represents an SQL query. Additional methods can be chained to this object for filtering and sorting results. The query is assembled and executed only when the data is requested, for example, by iterating with `foreach`. Each row is represented by an [ActiveRow](https://api.nette.org/database/master/Nette/Database/Table/ActiveRow.html) object (or your own subclass if you configure [entity mapping](https://doc.nette.org/en/database/mapping)):
 
 ```php
 foreach ($books as $book) {
@@ -500,52 +501,20 @@ Nette Database Explorer simplifies inserting, updating, and deleting data. All t
 
 ### `Selection::insert(iterable $data)`
 
-Inserts new records into the table.
-
-**Inserting a single record:**
+Inserts a new record into the table.
 
 Pass the new record as an associative array or iterable object (like `ArrayHash` used in [forms](https://doc.nette.org/en/forms)), where keys correspond to column names in the table.
 
-If the table has a defined primary key, the method returns an `ActiveRow` object, which is reloaded from the database to reflect any changes made at the database level (triggers, default column values, auto-increment column calculations). This ensures data consistency, and the object always contains the current data from the database. If the table has no primary key, there is no identifiable row and the method returns `null`.
+(since 3.3.0) The method returns the inserted row as an `ActiveRow` object, or `null` when the row cannot be identified by its primary key (the table has none, or a part of a composite key is missing). When the primary key is an integer, such as an auto-increment ID, the row is loaded lazily: it holds only the key and reads every other column – including the values you just inserted – from the database the first time you access any of them. The database may transform the inserted values (through column types, default values or triggers), so the row takes them from the database rather than from your array. Thanks to this, reading just the ID right after an insert costs no extra query. A row with any other key is read back right away.
 
 ```php
 $row = $explorer->table('users')->insert([
 	'name' => 'John Doe',
 	'email' => 'john.doe@example.com',
 ]);
-// $row is an instance of ActiveRow and contains the complete data of the inserted row,
-// including the automatically generated ID and any changes made by triggers
-echo $row->id; // Outputs the ID of the newly inserted user
-echo $row->created_at; // Outputs the creation time if set by a trigger
-```
-
-**Inserting multiple records at once:**
-
-The `insert()` method allows inserting multiple records using a single SQL query. In this case, it returns the number of inserted rows.
-
-```php
-$insertedRows = $explorer->table('users')->insert([
-	[
-		'name' => 'John',
-		'year' => 1994,
-	],
-	[
-		'name' => 'Jack',
-		'year' => 1995,
-	],
-]);
-// INSERT INTO `users` (`name`, `year`) VALUES ('John', 1994), ('Jack', 1995)
-// $insertedRows will be 2
-```
-
-A `Selection` object with a data selection can also be passed as a parameter.
-
-```php
-$newUsers = $explorer->table('potential_users')
-	->where('approved', 1)
-	->select('name, email');
-
-$insertedRows = $explorer->table('users')->insert($newUsers);
+// $row is an instance of ActiveRow holding the inserted row's primary key
+echo $row->id;         // Outputs the ID of the newly inserted user (no extra query)
+echo $row->created_at; // Reads the creation time set by a trigger (loads the row)
 ```
 
 **Inserting special values:**
@@ -560,6 +529,38 @@ $explorer->table('users')->insert([
 	'uuid' => $explorer::literal('UUID()'), // calls the UUID() function
 ]);
 ```
+
+### `Selection::insertMany(iterable $data): int` (since 3.3.0)
+
+Inserts multiple records using a single SQL query and returns the number of inserted rows.
+
+```php
+$insertedRows = $explorer->table('users')->insertMany([
+	[
+		'name' => 'John',
+		'year' => 1994,
+	],
+	[
+		'name' => 'Jack',
+		'year' => 1995,
+	],
+]);
+// INSERT INTO `users` (`name`, `year`) VALUES ('John', 1994), ('Jack', 1995)
+// $insertedRows will be 2
+```
+
+You can also pass a `Selection` object as the source of the data:
+
+```php
+$newUsers = $explorer->table('potential_users')
+	->where('approved', 1)
+	->select('name, email');
+
+$insertedRows = $explorer->table('users')->insertMany($newUsers);
+```
+
+> [!CAUTION]
+> Passing multiple records or a `Selection` to `insert()` is deprecated; use `insertMany()` instead.
 
 ### `Selection::update(iterable $data): int`
 

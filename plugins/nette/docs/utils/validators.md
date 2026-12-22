@@ -81,37 +81,37 @@ Overview of types and rules:
 <tr><td>null</td><td> </td></tr>
 <tr><td>object</td><td> </td></tr>
 <tr><td>resource</td><td> </td></tr>
-<tr><td>scalar</td><td>`int</td><td>float</td><td>bool</td><td>string`</td></tr>
-<tr><td>string</td><td>range for the length in bytes can be specified</td><td> </td><td> </td><td> </td></tr>
-<tr><td>callable</td><td> </td><td> </td><td> </td><td> </td></tr>
-<tr><td>iterable</td><td> </td><td> </td><td> </td><td> </td></tr>
-<tr><td>mixed</td><td> </td><td> </td><td> </td><td> </td></tr>
-<tr><th colspan="2">Pseudo-types</th><th> </th><th> </th><th> </th></tr>
-<tr><td>list</td><td>indexed array, range for the number of elements can be specified</td><td> </td><td> </td><td> </td></tr>
-<tr><td>none</td><td>empty value: &#039;&#039;, null, false, 0, 0.0, []</td><td> </td><td> </td><td> </td></tr>
-<tr><td>number</td><td>`int</td><td>float`</td><td> </td><td> </td></tr>
-<tr><td>numeric</td><td>number including string representation</td><td> </td><td> </td><td> </td></tr>
-<tr><td>numericint</td><td>integer including string representation</td><td> </td><td> </td><td> </td></tr>
-<tr><td>unicode</td><td>UTF-8 string, range for the length in characters can be specified</td><td> </td><td> </td><td> </td></tr>
-<tr><th colspan="2">Character class (must not be an empty string)</th><th> </th><th> </th><th> </th></tr>
-<tr><td>alnum</td><td>all characters are alphanumeric</td><td> </td><td> </td><td> </td></tr>
-<tr><td>alpha</td><td>all characters are letters [A-Za-z]</td><td> </td><td> </td><td> </td></tr>
-<tr><td>digit</td><td>all characters are digits</td><td> </td><td> </td><td> </td></tr>
-<tr><td>lower</td><td>all characters are lowercase letters [a-z]</td><td> </td><td> </td><td> </td></tr>
-<tr><td>space</td><td>all characters are whitespace</td><td> </td><td> </td><td> </td></tr>
-<tr><td>upper</td><td>all characters are uppercase letters [A-Z]</td><td> </td><td> </td><td> </td></tr>
-<tr><td>xdigit</td><td>all characters are hexadecimal digits [0-9A-Fa-f]</td><td> </td><td> </td><td> </td></tr>
-<tr><th colspan="2">Syntax validation</th><th> </th><th> </th><th> </th></tr>
-<tr><td>pattern</td><td>a regular expression that the entire string must match</td><td> </td><td> </td><td> </td></tr>
-<tr><td>email</td><td>Email</td><td> </td><td> </td><td> </td></tr>
-<tr><td>identifier</td><td>PHP identifier</td><td> </td><td> </td><td> </td></tr>
-<tr><td>url</td><td>URL</td><td> </td><td> </td><td> </td></tr>
-<tr><td>uri</td><td>URI</td><td> </td><td> </td><td> </td></tr>
-<tr><th colspan="2">Environment validation</th><th> </th><th> </th><th> </th></tr>
-<tr><td>class</td><td>is an existing class name</td><td> </td><td> </td><td> </td></tr>
-<tr><td>interface</td><td>is an existing interface name</td><td> </td><td> </td><td> </td></tr>
-<tr><td>directory</td><td>is an existing directory path</td><td> </td><td> </td><td> </td></tr>
-<tr><td>file</td><td>is an existing file path</td><td> </td><td> </td><td> </td></tr>
+<tr><td>scalar</td><td>int|float|bool|string</td></tr>
+<tr><td>string</td><td>range for the length in bytes can be specified</td></tr>
+<tr><td>callable</td><td> </td></tr>
+<tr><td>iterable</td><td> </td></tr>
+<tr><td>mixed</td><td> </td></tr>
+<tr><th colspan="2">Pseudo-types</th></tr>
+<tr><td>list</td><td>indexed array, range for the number of elements can be specified</td></tr>
+<tr><td>none</td><td>empty value: &#039;&#039;, null, false, 0, 0.0, []</td></tr>
+<tr><td>number</td><td>int|float</td></tr>
+<tr><td>numeric</td><td>number including string representation</td></tr>
+<tr><td>numericint</td><td>integer including string representation</td></tr>
+<tr><td>unicode</td><td>UTF-8 string, range for the length in characters can be specified</td></tr>
+<tr><th colspan="2">Character class (must not be an empty string)</th></tr>
+<tr><td>alnum</td><td>all characters are alphanumeric</td></tr>
+<tr><td>alpha</td><td>all characters are letters [A-Za-z]</td></tr>
+<tr><td>digit</td><td>all characters are digits</td></tr>
+<tr><td>lower</td><td>all characters are lowercase letters [a-z]</td></tr>
+<tr><td>space</td><td>all characters are whitespace</td></tr>
+<tr><td>upper</td><td>all characters are uppercase letters [A-Z]</td></tr>
+<tr><td>xdigit</td><td>all characters are hexadecimal digits [0-9A-Fa-f]</td></tr>
+<tr><th colspan="2">Syntax validation</th></tr>
+<tr><td>pattern</td><td>a regular expression that the entire string must match</td></tr>
+<tr><td>email</td><td>Email</td></tr>
+<tr><td>identifier</td><td>PHP identifier</td></tr>
+<tr><td>url</td><td>URL</td></tr>
+<tr><td>uri</td><td>URI</td></tr>
+<tr><th colspan="2">Environment validation</th></tr>
+<tr><td>class</td><td>is an existing class name</td></tr>
+<tr><td>interface</td><td>is an existing interface name</td></tr>
+<tr><td>directory</td><td>is an existing directory path</td></tr>
+<tr><td>file</td><td>is an existing file path</td></tr>
 </table>
 
 ## Assertion

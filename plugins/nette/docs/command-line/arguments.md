@@ -18,9 +18,12 @@ Contents:
   - [Commands Described by Attributes](#commands-described-by-attributes)
   - [Options Shared by Several Commands](#options-shared-by-several-commands)
   - [Dispatching Without Handlers](#dispatching-without-handlers)
-- [Running the Program](#running-the-program)
+- [Running the Program (since 2.0.1)](#running-the-program-since-201)
+  - [Settings](#settings)
+  - [Exceptions from a Handler](#exceptions-from-a-handler)
+  - [Built-in Options and Your Own](#built-in-options-and-your-own)
 - [Help](#help)
-  - [`--help` and `--version`](#--help-and---version)
+  - [Your Own `--help` and `--version`](#your-own---help-and---version)
 - [Errors](#errors)
 - [Testing](#testing)
 
@@ -74,7 +77,7 @@ $args = $parser->parse($command, ['photo.jpg', '--format', 'png']);
 
 Two methods help when you need more than the value itself. `isEmpty()` tells you the user wrote nothing at all after the script name. `wasProvided('--format')` tells you whether the user really gave the option, so you can tell that they wrote `--format webp` even when `webp` is also the default value. That's useful, for example, when merging the command line with a configuration file.
 
-Watch out for one thing: `Parser` only reads. When the user gets something wrong, it throws an exception, and it doesn't print the help by itself either. How to add both is shown in the section [Running the Program](#running-the-program).
+Watch out for one thing: `Parser` only reads. When the user gets something wrong, it throws an exception, and it doesn't print the help by itself either. Both are handled for you by the [Runner](#running-the-program-since-201). If you want everything in your own hands, see the sections [Help](#help) and [Errors](#errors).
 
 ### Flags
 
@@ -340,7 +343,7 @@ $args = $parser->parse($program);
 exit($args->run());
 ```
 
-How to add the help and error reporting is shown in the section [Running the Program](#running-the-program).
+Even more comfortable is handing the program to the [Runner](#running-the-program-since-201), which adds the help and error reporting on top.
 
 The types of the parameters are checked against what the option can give. An option the user didn't give and that has no default value is `null`, so it belongs in `?string`, not in `string`. If the handler had `string $format`, the library reports it with an exception the very first time the script runs, before anything is done, and even for commands that aren't being run at the moment:
 
@@ -472,44 +475,83 @@ exit(match ($args->command) {
 
 Since `match` has no `default` arm, it throws `UnhandledMatchError` if you forget a command. The help and errors, however, are up to you in this case, see [Help](#help) and [Errors](#errors).
 
-## Running the Program
+## Running the Program (since 2.0.1)
 
-Parsing the line, answering `--help` and `--version`, reporting a mistake and running the handler is done the same way in every tool. The whole part of our tool that runs it looks like this:
+Parsing the line, answering `--help` and `--version`, reporting a mistake and running the handler is done the same way in every tool. That's why [Nette\CommandLine\Runner](https://api.nette.org/commandline/master/Nette/CommandLine/Runner.html) does it all at once and returns the exit code:
 
 ```php
-use Nette\CommandLine\HelpRenderer;
-use Nette\CommandLine\UsageException;
+use Nette\CommandLine\Runner;
 
-$program->addFlag('--help', 'Print this help', alias: '-h', standalone: true);
-$program->addFlag('--version', 'Print the version', standalone: true);
-
-$parser = new Parser;
-$renderer = new HelpRenderer;
-
-try {
-	$args = $parser->parse($program);
-	if ($args->get('--help')) {
-		$renderer->render($args->command);
-		exit(0);
-	} elseif ($args->get('--version')) {
-		echo "Images 1.0\n";
-		exit(0);
-	}
-	exit($args->run());
-
-} catch (UsageException $e) {
-	$renderer->renderError($e);
-	exit(2);
-}
+$runner = new Runner($program, title: 'Images', version: '1.0');
+exit($runner->run());
 ```
 
-Let's walk through it. The flags `--help` and `--version` are standalone, so they work even when the user hasn't given the required arguments, more in the [section on the help and version](#--help-and---version). `render($args->command)` prints the help of the command the user selected, so `images.php convert --help` shows the help of `convert`. Finally `run()` runs the handler of the selected command and returns its exit code.
+`Runner` adds the option `--help` (`-h` for short) to the program. It prints the help of the selected command, so `images.php convert --help` shows the help of `convert`.
 
-When the user gets the line wrong, the parser throws `ParseException`, a kind of `UsageException`. `renderError()` prints the message with the help of the command the user got wrong below it, to the error output. The script then ends with code 2. That's the convention for a wrong command line, and it sets it apart from code 1, with which a tool reports that it found something or that something failed. A `UsageException` thrown by a handler is handled the same way, see [Errors](#errors). Other exceptions from the handler pass through the `catch` block.
+When you give a version, `Runner` also adds `--version` (`-V` for short), which prints the title together with the version:
 
-The option `--no-color`, which turns colors off, is added in a similar way; you'll find how on the page [Terminal Output](console.md#the---no-color-option).
+```
+$ php images.php --version
+Images 1.0
+```
 
-This part works with all handlers, whether described by attributes or passed as `handler:`. A program without commands but with a handler can be created without attributes too, `new Command('convert', handler: ...)`.
+The same line stands at the top of the help. The title is the name you want users to see. When you leave it out, the name of the program is used, so here the line would read `images 1.0`. A title without a version only heads the help and adds no option.
+
+When the user gets the line wrong, `Runner` prints the message to the error output, with the help of the command they got wrong below it, and returns exit code 2. That's the convention for a wrong command line, and it sets it apart from code 1, with which a tool reports that it found something or that something failed. It behaves the same way when a handler throws `UsageException`, see [Errors](#errors).
+
+`Runner` works with all handlers, whether described by attributes or passed as `handler:`. A program without commands but with a handler can be created without attributes too, `new Command('convert', handler: ...)`.
+
+### Settings
+
+You adjust the behavior with named parameters. All of them are optional:
+
+```php
+$runner = new Runner(
+	$program,
+	title: 'Images',      // the name at the top of the help and in the output of --version
+	version: '1.0',       // adds the option --version
+	helpWhenEmpty: true,  // running without a single word prints the help
+	colorFlag: true,      // adds the option --no-color, which turns colors off
+	usageExitCode: 3,     // a code other than 2 for a wrong command line
+	errorExitCode: 1,     // prints exceptions from a handler as "Error: ..." and returns 1
+	out: $console,        // the console for the output, by default it writes to STDOUT
+	err: $errors,         // the console for the error output, by default it writes to STDERR
+);
+```
+
+`helpWhenEmpty` suits a tool that can't do anything without arguments. A user who runs it without a single word gets the help and exit code 0, instead of a complaint that a file is missing.
+
+`colorFlag` adds the option `--no-color`. It turns colors off on the consoles you pass as `out` and `err`, so pass the ones your handlers write to. An example is on the page [Terminal Output](console.md#the---no-color-option).
+
+The title can be colored. Instead of a string, pass a function that gets the console: `title: fn(Console $console) => $console->color('aqua', 'Images')`. That way `--no-color` applies to it too.
+
+### Exceptions from a Handler
+
+What if a handler fails, say because a file doesn't exist? Normally its exception passes through `Runner`, as if it weren't there, and you deal with it yourself. A small tool can take a shortcut: with `errorExitCode`, `Runner` prints the message of the exception to the error output and returns the given code:
+
+```
+$ php images.php convert missing.jpg
+Error: File 'missing.jpg' not found.
+```
+
+The user reads one clear line instead of a stack trace. The message is printed as it is, only without control characters.
+
+This applies only to what the handler itself throws as `Exception`. An `Error`, which is a mistake in the code, always passes through. So does a mistake in your definition, such as a command without a handler. Those you want to see in full.
+
+### Built-in Options and Your Own
+
+The options `Runner` adds show up in the help among the options of the program. Would you like to describe `--help` in your own language, or list it elsewhere in the help? Add the flag yourself, and `Runner` leaves it alone and just handles it:
+
+```php
+$program->addFlag('--help', 'Vypíše tuto nápovědu', alias: '-h', standalone: true);
+$runner = new Runner($program);
+```
+
+Such a flag has to be a plain one, because `Runner` relies on it being `true` exactly when the user wrote it. So `--help` and `--version` are standalone, which means they work even when the required arguments are missing (more [below](#your-own---help-and---version)), `--no-color` isn't, and none of them is repeatable, negatable or on by default.
+
+When the program already uses a short form, such as `-h` for `--host`, `Runner` simply doesn't use it for `--help`.
+
+`Runner` checks the program at the moment you create it, so finish the definition first. A definition it couldn't handle reliably is refused with `InvalidArgumentException`: the name `--help` or `--version` used inside one of the commands or as the short form of another option, or a standalone flag of your own besides these two. Make such a flag a command instead.
 
 ## Help
 
@@ -563,13 +605,20 @@ $renderer = new HelpRenderer(width: 100);
 $text = $renderer->renderToString($command);
 ```
 
-### `--help` and `--version`
+### Your Own `--help` and `--version`
 
-One thing about both flags deserves attention: when the script has a required argument, `convert.php --help` would end with an error that the argument is missing. That's why you mark them as standalone:
+`Runner` adds both options and handles them for you. Without it you do it yourself, and one thing deserves attention: when the script has a required argument, `convert.php --help` would end with an error that the argument is missing. So mark the flag as standalone, and it answers on its own:
 
 ```php
 $command->addFlag('--help', 'Print this help', alias: '-h', standalone: true);
-$command->addFlag('--version', 'Print the version', standalone: true);
+$command->addFlag('--version', standalone: true);
+
+$args = $parser->parse($command);
+if ($args->get('--help')) {
+	$renderer = new HelpRenderer;
+	$renderer->render($args->command);
+	exit(0);
+}
 ```
 
 When the user uses a standalone flag, the parser checks and requires nothing. It returns that flag as `true`, the other flags as they were given, and everything else with its default value. So you print the help before the script starts reading its configuration or checking files. That's why a setting that should work together with `--help` is best made a flag. For example, `--help --no-color` prints the help without colors.
@@ -578,14 +627,16 @@ With commands, the command is selected first, so `images.php convert --help` giv
 
 ## Errors
 
-When the user gets the line wrong, the parser throws [Nette\CommandLine\ParseException](https://api.nette.org/commandline/master/Nette/CommandLine/ParseException.html). You catch it and pass it to `renderError()`, as a shortened form of the [part that runs the program](#running-the-program) shows:
+When the user gets the line wrong, the parser throws [Nette\CommandLine\ParseException](https://api.nette.org/commandline/master/Nette/CommandLine/ParseException.html). `Runner` catches it and prints it. Without it, you do it like this:
 
 ```php
+use Nette\CommandLine\UsageException;
+
 try {
 	$args = $parser->parse($program);
 	exit($args->run());
-
 } catch (UsageException $e) {
+	$renderer = new HelpRenderer;
 	$renderer->renderError($e);
 	exit(2);
 }
@@ -630,26 +681,26 @@ Common messages, as a terminal with colors shows them:
 
 The messages are in English. If you want to word them differently or translate them, `ParseException` has everything you need: `reason` says what was wrong, as a case of the `ParseFailure` enum (such as `ParseFailure::UnknownOption`), `parameter` is the parameter the error concerns, and `token` is the word of the command line it's about, exactly as the user wrote it, or `null` when something is missing. Since `token` comes from the user, strip control characters from it before printing it.
 
-Mistakes in your definition, such as an option name without a dash, a name used twice or a required argument after an optional one, are not mistakes of the user. They throw `InvalidArgumentException`, which the `catch` block doesn't catch, so it shows up like any other mistake in the code.
+Mistakes in your definition, such as an option name without a dash, a name used twice or a required argument after an optional one, are not mistakes of the user. They throw `InvalidArgumentException`, and `Runner` doesn't catch them at all.
 
 ## Testing
 
-You test the script without running it from the command line. You pass the parser the individual words of the command line without the script name, and check what it read from them. The examples use [Nette Tester](https://tester.nette.org/en), but any testing framework will do:
+You test the script without running it from the command line. You pass `run()` the individual words of the command line without the script name, and catch the error output in memory. A console that doesn't write to a terminal uses no colors, so you compare plain text. The examples use [Nette Tester](https://tester.nette.org/en), but any testing framework will do:
+
+```php
+$output = fopen('php://memory', 'w+');
+$runner = new Runner($program, err: new Console($output));
+$exitCode = $runner->run(['convert', '--format', 'gif', 'photo.jpg']);
+
+Assert::same(2, $exitCode);
+Assert::contains('expects `jpg`, `png` or `webp`', stream_get_contents($output, offset: 0));
+```
+
+If you only want to check how a line is understood, without running anything, pass the words to the parser:
 
 ```php
 $args = $parser->parse($program, ['convert', 'photo.jpg', '-f', 'png']);
 Assert::same('png', $args->get('--format'));
-Assert::same(0, $args->run());
-```
-
-The parser reports a wrong command line with `ParseException`, so you can test what the user will see as well:
-
-```php
-Assert::exception(
-	fn() => $parser->parse($program, ['convert', '--format', 'gif', 'photo.jpg']),
-	ParseException::class,
-	'Option `--format`: expects `jpg`, `png` or `webp`, `gif` given.',
-);
 ```
 
 A single command is tested by passing it to the parser together with the whole line. The parser checks that the line really leads to that command:

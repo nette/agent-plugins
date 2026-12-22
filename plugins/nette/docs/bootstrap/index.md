@@ -79,14 +79,18 @@ $configurator->setDebugMode(false);
 
 You can also use parameters in configuration files, which are defined [in the `parameters` section](../dependency-injection/configuration.md#parameters).
 
-They can also be inserted from the outside using the `addDynamicParameters()` method:
+(since 3.3.2) They can also be inserted from the outside using the `addParameters()` method. A value that differs between requests, such as the visitor's IP address, is wrapped in `Nette\DI\DynamicValue` (requires nette/di 3.3), so it isn't compiled into the container and its different values don't generate new containers:
 
 ```php
-$configurator->addDynamicParameters([
-	'remoteIp' => $_SERVER['REMOTE_ADDR'],
+$configurator->addParameters([
+	'remoteIp' => new Nette\DI\DynamicValue($_SERVER['REMOTE_ADDR']),
 ]);
 ```
 
 The `remoteIp` parameter can be referenced in the configuration using the `%remoteIp%` notation.
+
+Before version 3.3.2, a dynamic parameter was passed with the `addDynamicParameters()` method, which keeps working. More about [dynamic parameters](../application/bootstrapping.md#dynamic-parameters), including a dynamic value deep inside a parameter, such as a database password.
+
+(since 3.3.2) Load passwords and API keys from a separate file with the `addSecrets()` method, so they aren't written into the container in the `temp` directory and Tracy doesn't show them, see [Passwords and API Keys](../application/bootstrapping.md#passwords-and-api-keys-since-332).
 
 If you are upgrading to a newer version, see the [upgrading](upgrading.md) page.

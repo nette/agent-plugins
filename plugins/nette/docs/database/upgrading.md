@@ -1,5 +1,19 @@
 # Upgrading
 
+## Upgrading to Version 3.3
+
+The minimum required PHP version is 8.4, and the Tracy panel needs Tracy 2.12.
+
+Most applications need no changes. Check these places:
+
+- Passing a list of records or a `Selection` to `insert()` is deprecated, use [insertMany()](explorer.md#selectioninsertmanyiterable-data-int-since-330) instead.
+- `insert()` returns `null` when the inserted row cannot be identified by its primary key, for example in a table without one. Previously it returned the number of rows or the inserted array.
+- After `fetch()` on a `ResultSet`, a following `foreach` or `fetchAll()` continues with the next row instead of repeating the fetched one.
+- `min()`, `max()` and `sum()` over related rows return `null` when there are no such rows, the same as SQL. `count()` still returns `0`.
+- A multi-record INSERT warns when the records do not have the same keys.
+- A custom driver must return the `scale` key from `getColumns()`.
+- `Helpers::createDebugPanel()` and `Helpers::initializeTracy()` trigger a deprecation notice, use `ConnectionPanel::initialize()`.
+
 ## Upgrading to Version 3.2
 
 The minimum required PHP version is 8.1.

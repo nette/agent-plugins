@@ -53,6 +53,7 @@ Inside the tags, you can use PHP expressions that you are familiar with:
 - [match](https://www.php.net/manual/en/control-structures.match.php)
 - [arrow functions](https://www.php.net/manual/en/functions.arrow.php)
 - [first class callable syntax](https://www.php.net/manual/en/functions.first_class_callable_syntax.php)
+- partial function application `round(?, 2)` (PHP 8.6)
 - multi-line comments `/* ... */`
 - etc…
 
@@ -208,6 +209,8 @@ Latte supports dynamic HTML tags, which are useful when you need flexibility in 
 For example, the code above can generate `<h1>Heading</h1>` or `<h2>Heading</h2>` depending on the value of the variable `$level`. Dynamic HTML tags in Latte must always be paired. Their alternative is [n:tag](tags.md#ntag).
 
 Because Latte is a secure templating system, it checks that the resulting tag name is valid and does not contain any unwanted or malicious values. It also ensures that the end tag name always matches the opening tag name.
+
+(since 3.1.9) A dynamic tag also cannot become `<textarea>` or `<title>`, because Latte escapes their content differently.
 
 ## Comments
 

@@ -15,6 +15,7 @@ Contents:
   - [`getFilters(): array`](#getfilters-array)
   - [`getFunctions(): array`](#getfunctions-array)
   - [`getProviders(): array`](#getproviders-array)
+  - [`getAttributeContentTypes(): array` (since 3.1.9)](#getattributecontenttypes-array-since-319)
   - [`getCacheKey(Latte\Engine $engine): mixed`](#getcachekeylatteengine-engine-mixed)
 
 
@@ -208,6 +209,22 @@ public function getProviders(): array
 	];
 }
 ```
+
+### `getAttributeContentTypes(): array` (since 3.1.9)
+
+It is called before the template is compiled and rendered. Latte escapes each attribute value according to what the browser does with it: `on*` attributes such as `onclick` contain JavaScript, `style` contains CSS and `srcdoc` a whole HTML document. JavaScript libraries add their own attributes of this kind, but Latte cannot know about them and escapes them like any other attribute. That is not enough: the browser decodes the attribute, and the library then runs the result as code or inserts it into the page as HTML. This method tells Latte what such attributes contain. It returns an array whose keys are attribute names and whose values are `Latte\ContentType::JavaScript`, `Latte\ContentType::Css` or `Latte\ContentType::Html`. A name ending with `*` covers all attributes starting with that prefix:
+
+```php
+public function getAttributeContentTypes(): array
+{
+	return [
+		'x-on:*' => Latte\ContentType::JavaScript, // Alpine.js event handlers
+		'data-tippy-content' => Latte\ContentType::Html, // Tippy.js tooltip with allowHTML
+	];
+}
+```
+
+Latte then escapes these attributes exactly like their built-in counterparts: `x-on:click` like `onclick` and `data-tippy-content` like `srcdoc` (see [HTML document in srcdoc](html-attributes.md#html-document-in-srcdoc-since-319)). This applies to every way of writing an attribute, including `n:attr`. Names are case-insensitive, and if several extensions register the same name, the last one wins. The built-in attributes `on*`, `style` and `srcdoc` cannot be redefined, an attempt throws an exception. You don't have to include the content types in `getCacheKey()` because Latte takes them into account itself.
 
 ### `getCacheKey(Latte\Engine $engine): mixed`
 

@@ -136,6 +136,8 @@ Then, for example, we can generate a sitemap in a similar way:
 </urlset>
 ```
 
+(since 3.1.9) Blocks and included templates in an XML template are XML as well, so the data printed in them is escaped by the XML rules, and text, JavaScript or CSS content is converted into XML. You can include an XML template into another XML template. Converting between XML and HTML, for example including an XML template into an HTML one, still works, but it is deprecated and triggers `E_USER_DEPRECATED`, because XML and HTML will become incompatible.
+
 ## Passing Data from an Included Template
 
 Variables created using `{var}` or `{default}` in an included template exist only within that template and are not available in the including template. If you want to pass some data back from the included template to the including one, one option is to pass an object to the template and insert the data into it.

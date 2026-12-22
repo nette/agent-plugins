@@ -10,18 +10,20 @@ The `DriverException` class is extended by the following specialized exceptions:
 
 - `ConnectionException` – indicates a failure to connect to the database server.
 
-  - `ConnectionLostException` .{data-version:3.2.9} – the connection was dropped during an operation (server restart, network failure, idle timeout); a reconnect is required before further use.
+  - `ConnectionLostException` – the connection was dropped during an operation (server restart, network failure, idle timeout); a reconnect is required before further use.
 
 - `ConstraintViolationException` – the base class for database constraint violations, from which the following exceptions inherit:
 
   - `ForeignKeyConstraintViolationException` – violation of a foreign key constraint.
   - `NotNullConstraintViolationException` – violation of a NOT NULL constraint.
   - `UniqueConstraintViolationException` – violation of a uniqueness constraint.
-  - `CheckConstraintViolationException` .{data-version:3.2.9} – violation of a CHECK constraint.
+  - `CheckConstraintViolationException` – violation of a CHECK constraint.
 
-- `DeadlockException` .{data-version:3.2.9} – a deadlock or serialization failure detected by the server; the transaction was rolled back and may be retried.
+- `DeadlockException` – a deadlock or serialization failure detected by the server; the transaction was rolled back and may be retried.
 
-- `LockTimeoutException` .{data-version:3.2.9} – a lock-wait timeout was exceeded; the statement was aborted, but the surrounding transaction typically remains open.
+- `LockTimeoutException` – a lock-wait timeout was exceeded; the statement was aborted, but the surrounding transaction typically remains open.
+
+(since 3.3.0) `DeadlockException` and `LockTimeoutException` implement the marker interface `Nette\Database\RetryableException`, indicating that the operation can be safely retried automatically – see [transactions](transactions.md#automatic-retry-since-330).
 
 The following example demonstrates how to catch a `UniqueConstraintViolationException`, which occurs when trying to insert a user with an email that already exists in the database (assuming the `email` column has a unique index):
 
@@ -38,4 +40,13 @@ try {
 } catch (Nette\Database\DriverException $e) {
 	echo 'An error occurred during registration: ' . $e->getMessage();
 }
+```
+
+(since 3.3.0) For transient errors such as deadlocks, you can wrap the operation in `transaction()` with multiple attempts. If a `DeadlockException` (or any other `RetryableException`) occurs, the whole callback is automatically replayed:
+
+```php
+$database->transaction(function ($database) {
+	$database->query('UPDATE accounts SET balance = balance - ? WHERE id = ?', 100, 1);
+	$database->query('UPDATE accounts SET balance = balance + ? WHERE id = ?', 100, 2);
+}, attempts: 3);
 ```

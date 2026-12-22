@@ -9,6 +9,8 @@ Contents:
 - [Styles](#styles)
 - [Data Attributes](#data-attributes)
 - [Aria Attributes](#aria-attributes)
+- [HTML Document in srcdoc (since 3.1.9)](#html-document-in-srcdoc-since-319)
+- [Attributes of JavaScript Libraries (since 3.1.9)](#attributes-of-javascript-libraries-since-319)
 - [Type Checking](#type-checking)
 - [Migration from Latte 3.0](#migration-from-latte-30)
 
@@ -65,7 +67,7 @@ In Latte 3.1, a new universal rule applies: **A value of `null` means the attrib
 <div title="{$title}"></div>
 ```
 
-If `$title` is `null`, the output is `<div></div>`. If it contains a string, e.g. “Hello”, the output is `<div title="Hello"></div>`. Thanks to this, you don't have to wrap attributes in conditions. This rule applies when the entire attribute value is a single `{...}` expression; in a mixed value like `title="foo {$bar}"`, a `null` is rendered as an empty string.
+If `$title` is `null`, the output is `<div></div>`. If it contains a string, e.g. “Hello”, the output is `<div title="Hello"></div>`. Thanks to this, you don't have to wrap attributes in conditions. This rule applies when the entire attribute value is a single `{...}` expression; in a mixed value like `title="foo {$bar}"`, a `null` is rendered as an empty string. URL attributes are no exception: `<a href={$url}>` with a `null` `$url` has no `href` instead of an empty `href=""`, which would link to the current page.
 
 If you use filters, keep in mind that they usually convert `null` to a string (e.g. empty string). To prevent this, use the [nullsafe filter](filters.md#nullsafe-filters-since-310) `?|`:
 
@@ -150,6 +152,24 @@ Just like `class`, `aria-` attributes also accept an array. It is treated as a s
 ```latte
 <span aria-labelledby={[title, description => $hasDescription]}></span>
 ```
+
+## HTML Document in srcdoc (since 3.1.9)
+
+The `srcdoc` attribute of `<iframe>` holds an entire HTML document. The browser first decodes the attribute and then parses the result as HTML, so Latte escapes the value for both steps. Text stays text even inside the iframe:
+
+```latte
+<iframe srcdoc={$content}></iframe>
+```
+
+If `$content` is the string `<b>hi</b>`, the iframe displays the characters `<b>hi</b>` rather than bold text. To insert trusted HTML, pass it as a `Latte\Runtime\Html` object, or print it with the `|noescape` filter.
+
+Previous versions inserted strings as HTML. The [migration warnings](develop.md#migration-warnings-since-310) point out such values when the entire attribute value is a single `{...}` expression.
+
+## Attributes of JavaScript Libraries (since 3.1.9)
+
+Latte knows that `on*` attributes such as `onclick` contain JavaScript, `style` contains CSS and `srcdoc` an HTML document, and escapes values in them accordingly. Libraries such as Alpine.js or Tippy.js bring their own attributes of this kind, e.g. `x-on:click` with JavaScript code or `data-tippy-content` with HTML. By default, Latte escapes them like any other attribute. That is not enough: the browser decodes the attribute, and the library then runs the result as code or inserts it into the page as HTML.
+
+You can tell Latte what these attributes contain in an [extension](extending-latte.md#getattributecontenttypes-array-since-319). Then `x-on:click="select({$item})"` is escaped exactly like `onclick="select({$item})"`, and `data-tippy-content={$help}` exactly like `srcdoc={$help}`.
 
 ## Type Checking
 

@@ -9,8 +9,9 @@ Contents:
 - [RobotLoader](#robotloader)
 - [Timezone](#timezone)
 - [DI Container Configuration](#di-container-configuration)
-  - [Static Parameters](#static-parameters)
+  - [Parameters](#parameters)
   - [Dynamic Parameters](#dynamic-parameters)
+  - [Passwords and API Keys (since 3.3.2)](#passwords-and-api-keys-since-332)
   - [Default Parameters](#default-parameters)
   - [Imported Services](#imported-services)
 - [Different Environments](#different-environments)
@@ -215,35 +216,69 @@ We can also add other configuration files in [the `includes` section](../depende
 
 If items with the same keys appear in configuration files, they will be overwritten, or in the case of [arrays, merged](../dependency-injection/configuration.md#merging). A file included later has higher priority than the previous one. The file in which the `includes` section is listed has higher priority than the files included within it.
 
-### Static Parameters
+### Parameters
 
-Parameters used in configuration files can be defined [in the `parameters` section](../dependency-injection/configuration.md#parameters) and also passed (or overridden) using the `addStaticParameters()` method (whose older, now deprecated alias is `addParameters()`). It is important that different parameter values will cause the generation of additional DI containers, i.e., additional classes.
+Parameters used in configuration files can be defined [in the `parameters` section](../dependency-injection/configuration.md#parameters) and also passed (or overridden) using the `addParameters()` method:
 
 ```php
-$this->configurator->addStaticParameters([
+$this->configurator->addParameters([
 	'projectId' => 23,
 ]);
 ```
 
-The `projectId` parameter can be referenced in the configuration using the standard notation `%projectId%`.
+The `projectId` parameter can be referenced in the configuration using the standard notation `%projectId%`. Its value is compiled into the DI container, so a different value generates another container, i.e., another class.
 
 ### Dynamic Parameters
 
-We can also add dynamic parameters to the container, whose different values, unlike static parameters, will not cause the generation of new DI containers.
+Some values shouldn't be compiled into the container: the visitor's IP address differs with every request, and a password shouldn't end up in the generated files in the `temp` directory. Mark such a value as dynamic by wrapping it in `Nette\DI\DynamicValue`. It is then passed in only when the container is created, so its different values don't generate new containers:
 
 ```php
-$this->configurator->addDynamicParameters([
-	'remoteIp' => $_SERVER['REMOTE_ADDR'],
+$this->configurator->addParameters([
+	'remoteIp' => new Nette\DI\DynamicValue($_SERVER['REMOTE_ADDR']),
+	'env' => new Nette\DI\DynamicValue(getenv()),
 ]);
 ```
 
-This way, we can easily add, for example, environment variables, which can then be referenced in the configuration using the notation `%env.variable%`.
+In the configuration, you refer to them as usual, e.g. `%remoteIp%`, and to environment variables using the notation `%env.variable%`.
+
+A dynamic value can also sit deep inside a parameter. Here, only the password is dynamic, while the other keys of `database` from your configuration file, such as `dsn` or `user`, stay compiled into the container:
 
 ```php
-$this->configurator->addDynamicParameters([
-	'env' => getenv(),
+$this->configurator->addParameters([
+	'database' => [
+		'password' => new Nette\DI\DynamicValue(getenv('DB_PASSWORD')),
+	],
 ]);
 ```
+
+You refer to the password as `%database.password%`.
+
+Marking dynamic values with `DynamicValue` works since nette/bootstrap 3.3.2 with nette/di 3.3. You no longer have to tell static and dynamic parameters apart by the method you call: `addParameters()` takes both again. The older methods `addStaticParameters()` and `addDynamicParameters()` keep working.
+
+### Passwords and API Keys (since 3.3.2)
+
+Database passwords, API keys and similar secrets usually live in a separate file that isn't committed to git, for example `config/secrets.neon`. When you load it with the `addSecrets()` method instead of `addConfig()`, its values are never written into the generated container in the `temp` directory, so they don't end up in backups or copies of the project either:
+
+```php
+$this->configurator->addConfig($configDir . '/common.neon');
+$this->configurator->addSecrets($configDir . '/secrets.neon');
+```
+
+The file contains only the `parameters` section:
+
+```neon
+parameters:
+	database:
+		password: 'k8#Zq%x1'
+	mailgun:
+		apiKey: key-3ax6xnjp29jd6fds4gc373sgvjxteol0
+```
+
+In the configuration, you refer to a secret like to any other parameter, for example `%database.password%`. It is merged with the other keys of the same parameter, so `database.user` can stay in `common.neon`.
+
+Each value from the file becomes a [dynamic parameter](#dynamic-parameters) that Nette also knows to be secret. That's why the DI panel in Tracy doesn't show it, whatever its key is called. This applies only to the secret itself, though: a parameter you embed it in, such as `dsn: 'mysql:host=db;password=%database.password%'`, isn't secret, and the panel would show it. So refer to a secret directly where you need it, in a service argument or an extension option. The values are taken literally, so you don't have to escape the characters `%` or `@` in a password. Only put a value with parentheses in quotes, otherwise NEON would read it as an [entity](../neon/format.md#entities).
+
+Since secrets are dynamic, the extension option you pass them to has to accept a dynamic value. The database and mail credentials do; an option that doesn't reports an error already during compilation. Your own extensions and tools find the names of secret parameters with the `$container->getSecretParameterNames()` method. Secrets work since nette/bootstrap 3.3.2 with nette/di 3.3.
 
 ### Default Parameters
 
@@ -254,7 +289,7 @@ You can use these parameters in the configuration files:
 - `%tempDir%` is the absolute path to the directory for temporary files
 - `%vendorDir%` is the absolute path to the directory where Composer installs libraries
 - `%rootDir%` is the absolute path to the root directory of the project
-- `%baseUrl%` is the absolute URL to the root directory (a dynamic parameter resolved at runtime; outside an HTTP request it is derived from [http: baseUrl](../http/configuration.md#application-base-url-since-341))
+- `%baseUrl%` is the absolute URL to the root directory (a dynamic parameter resolved at runtime; outside an HTTP request it is derived from [http: baseUrl](../http/configuration.md#application-base-url-since-341); without nette/http it is an empty string)
 - `%debugMode%` indicates whether the application is in debug mode
 - `%consoleMode%` indicates whether the request came through the command line
 

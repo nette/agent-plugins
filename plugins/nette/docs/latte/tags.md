@@ -654,6 +654,8 @@ You can pass variables to the included template like this:
 {include 'template.latte', foo: 'bar', id: 123}
 ```
 
+(since 3.1.9) Arguments are bound to parameters by position and by name, so just like in PHP, a positional argument must not follow a named one. `{include 'template.latte', foo: 'bar', 123}` triggers a deprecation notice (`E_USER_DEPRECATED`). The same applies to `{embed}`, `{layout}`, `{extends}`, `{import}` and `{sandbox}`.
+
 The template name can be any PHP expression:
 
 ```latte
@@ -674,6 +676,8 @@ By default, [template inheritance](template-inheritance.md) is not involved in t
 ```latte
 {include 'template.latte' with blocks}
 ```
+
+(since 3.1.9) When you include an HTML or text template or block into JavaScript, that is into `onclick` or another JavaScript attribute, into `<script>` or into a JavaScript template, its content becomes a JavaScript string, never code, so a variable printed in it cannot run as a script. Text or HTML cannot be included into a `style` attribute or into `<style>`, Latte throws an exception. Even with `|noescape`, Latte escapes quotes in an attribute, just like with `{$var|noescape}`.
 
 The relationship between the file name specified in the tag and the file on disk depends on the [loader](loaders.md).
 
@@ -993,6 +997,8 @@ Smart attribute features in Latte 3.1, such as dropping `null` values or passing
 <div n:attr="class: [a, b], title: $title"></div>
 ```
 
+(since 3.1.9) URL attributes such as `href` or `src` are [checked](safety-first.md#link-checking) in `n:attr` too, just like in `href={$url}`. The check cannot be turned off in `n:attr`, so write a URL you trust and do not want checked as `href={$url|nocheck}`.
+
 ### `n:tag`
 
 The `n:tag` attribute can dynamically change the name of an HTML element.
@@ -1008,6 +1014,8 @@ If `$heading === null`, the `<h1>` tag is printed without change. Otherwise, the
 ```
 
 Because Latte is a secure templating system, it checks that the new tag name is valid and does not contain any unwanted or malicious values.
+
+(since 3.1.9) For the same reason, it does not let you turn an element into `<textarea>` or `<title>`, nor turn one of them into another element: the browser handles their content differently, so Latte escapes it differently too.
 
 ### `n:ifcontent`
 

@@ -170,6 +170,8 @@ $database->query('INSERT INTO users ?', [
 
 A multi-record INSERT is much faster because only a single database query is executed, instead of many individual ones.
 
+(since 3.3.0) The columns are taken from the first record, so all records should have the same keys. When a record lacks one of them or has an extra one, you get a warning.
+
 **Security Note:** Never use unvalidated data as `$values`. Familiarize yourself with [possible risks](security.md#safe-work-with-columns).
 
 ### Updating Data (UPDATE)
