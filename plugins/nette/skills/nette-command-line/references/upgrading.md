@@ -144,8 +144,8 @@ Everything after the description is a named argument of `add*()`; there are no s
 | repeatable | `repeatable: true` |
 | enum | `enum: [...]` |
 | normalizer | `normalizer: $closure` |
-| realpath, `Parser::normalizeRealPath(...)` | `normalizer: Normalizers::realPath()` |
-| realpath together with a normalizer | `$realPath = Normalizers::realPath();` then `normalizer: fn($v) => $realPath($normalizer($v))` |
+| realpath, `Parser::normalizeRealPath(...)` | `normalizer: Normalizers::realPath(...)` |
+| realpath together with a normalizer | `normalizer: fn($v) => Normalizers::realPath($normalizer($v))` |
 
 In 2.0 the default value and the optional value are independent, and an optional value is taken
 attached with `=`, or as the next token when it is one of the `enum` values, while 1.x took any
@@ -221,12 +221,14 @@ The new help is not byte for byte the old text.
 
 ## The result
 
-`parse()` returns a `ParseResult`, not an array. `$args['--x']`, `isset()`, `??`, `empty()` and
-`foreach` work as before. **Reading a name that is not defined throws**, where 1.x gave a
-warning and `null`.
+`parse()` returns a `ParseResult`, not an array, and **`$args['--x']`, `isset($args['--x'])` and
+`$args['--x'] ?? $y` end with a fatal error**. Rewrite every read to `$args->get('--x')`; it returns
+`null` for a parameter that is absent and has no default, so `isset()` becomes `!== null`.
+**Reading a name that is not defined throws**, where 1.x gave a warning and `null`.
 
-Everything that needs a real array needs `$args->toArray()`: `count()`, `array_*()` functions,
-`is_array()`, `json_encode()`, `extract()`, `+`, and passing it to a parameter typed `array`.
+Only `foreach` works as before. Where the code passes the result on or needs a real array
+(`count()`, `array_*()` functions, `is_array()`, `json_encode()`, `extract()`, `+`, a parameter
+typed `array`), use `$args->toArray()`.
 
 
 ## What 2.0 does differently
@@ -251,19 +253,20 @@ code visibly depends on the old behavior.
   "Missing required argument" for a required argument.
 - **Only the last value of a parameter that is not repeatable is checked and converted.** 1.x
   checked every occurrence, so `--m=bad --m=ok` threw.
-- **Messages changed.** "Option --x has not argument." is "Option --x does not accept a value.";
-  "Option --x requires argument." is "Option --x requires a value."; "Unexpected parameter a."
-  is "Unexpected argument 'a'."; control characters from the line are escaped;
-  an exception from a normalizer is prefixed with the parameter, as in "Option --x: message";
-  a missing path is "Option --x: file path 'y' not found."; a value outside the enum is
-  "Option --x: expects a or b, 'c' given." instead of "Value of option --x must be a, or b.",
-  and for an argument "Argument <input>: expects a, 'c' given." instead of "Value of option
-  input must be a."; an unknown option may add "Did you mean ...?".
+- **Messages changed**, and names and values in them are in backticks. "Option --x has not
+  argument." is "Option `--x` does not accept a value."; "Option --x requires argument." is
+  "Option `--x` requires a value."; "Unexpected parameter a." is "Unexpected argument `a`.";
+  control characters from the line are escaped; an exception from a normalizer is prefixed with
+  the parameter, as in "Option `--x`: message"; a missing path is "Option `--x`: file path `y` not
+  found."; a value outside the enum is "Option `--x`: expects `a` or `b`, `c` given." instead of
+  "Value of option --x must be a, or b.", and for an argument "Argument `<input>`: expects `a`,
+  `c` given." instead of "Value of option input must be a."; an unknown option may add "Did you
+  mean ...?".
 - **Input 1.x refused is accepted:** `--` ends the options, a lone `-` and a negative number
   such as `-1` are values, `-abc`
   means `-a -b -c`, and an empty string is a value.
 - **A standalone flag still requires a valid line.** `parseOnly()` ignored everything else,
-  while `--help --nonsense` now throws "Unknown option --nonsense.".
+  while `--help --nonsense` now throws "Unknown option `--nonsense`.".
 - **Names are checked.** An option name is one or two dashes and a letter, digit or underscore,
   with no `=`, whitespace or control character; an argument name starts with a letter, digit or
   underscore and holds no whitespace or control character. A name or an alias used twice throws.
@@ -330,7 +333,7 @@ $command->addOption(
 	default: 'json',
 );
 $command->addOption('--output', 'Output file', alias: '-o');
-$command->addArgument('input', normalizer: Normalizers::realPath());
+$command->addArgument('input', normalizer: Normalizers::realPath(...));
 
 if (count($_SERVER['argv'] ?? []) < 2) {
 	(new HelpRenderer)->render($command);
@@ -344,7 +347,7 @@ try {
 	exit(1);
 }
 
-if ($args['--help']) {
+if ($args->get('--help')) {
 	(new HelpRenderer)->render($command);
 	exit;
 }
