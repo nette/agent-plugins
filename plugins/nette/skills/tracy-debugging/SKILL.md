@@ -5,7 +5,8 @@ description: >
   dump). Read BEFORE running curl or Chrome to any local development PHP URL – with Tracy >= 2.12 and a detected agent,
   Tracy mirrors BlueScreen, Tracy Bar and dumps as markdown into the JS console for easy machine reading; read it with
   the browser server's console tool (list_console_messages in chrome-devtools-mcp). Essential when: 500 error, blank
-  page, PHP exception, slow page, N+1 queries, or inspecting variables with dump().
+  page, PHP exception, a BlueScreen where a 404 or 403 page was expected, slow page, N+1 queries, or inspecting
+  variables with dump().
 ---
 
 ## Tracy Debugging
@@ -83,6 +84,10 @@ When an exception is thrown or a fatal error occurs, Tracy renders a full HTML *
 - Request parameters, headers, environment
 
 The BlueScreen provides enough information to diagnose most issues without looking at logs.
+
+**A BlueScreen with `Nette\Application\BadRequestException` is a 4xx response, not a crash.** In debug mode Nette does not use the error presenter, so every 404 or 403 ends in Tracy: `$this->error()`, an address no route or presenter matches, a missing or invalid parameter, a violated `#[Requires]`. In production the same request gets the error page with the code of the exception. When the page is meant to be missing or forbidden, there is nothing to fix; when it should exist, check the address, the router and the name of the presenter. Go by the class of the exception, not by the status of the response, which may be the real 4xx or 500 depending on the server.
+
+To see the error page locally, set `application: catchExceptions: true` for the time of the check; it replaces the BlueScreen of real errors as well.
 
 ### Using dump() for debugging
 

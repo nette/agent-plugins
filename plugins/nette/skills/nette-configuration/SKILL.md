@@ -257,6 +257,8 @@ application:
 		admin: 'Admin:Dashboard:'
 ```
 
+`errorPresenter` is used only in production; in debug mode every exception goes to Tracy, a plain 404 included. `catchExceptions: true` turns it on there too.
+
 #### HTTP and Session
 
 **Add when:** You need custom cookie settings, proxy support, or session configuration
