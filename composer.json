@@ -2,6 +2,7 @@
 	"name": "nette/agent-plugins",
 	"description": "🔌 Nette Agent Plugins: Claude Code and Codex plugins that teach AI agents Nette through skills and its documentation, and check PHP, Latte and NEON files after every edit.",
 	"keywords": ["nette", "claude code", "codex", "ai", "ai agent", "plugins", "skills"],
+	"license": "MIT",
 	"require-dev": {
 		"nette/tester": "^2.5"
 	},
