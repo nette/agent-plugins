@@ -53,6 +53,8 @@ Standalone PHP scripts run on PostToolUse (`Edit|Write`, which also matches Code
 
 Hooks run **in parallel and in non-deterministic order**, so each must be robust on its own - do not rely on one hook running before another. For example `fix-php-style` runs `php -l` itself and silently skips invalid PHP instead of depending on `lint-php`.
 
+The hooks require PHP 8.0. Older versions get no compatibility code and no version check.
+
 `fix-php-style` runs DressCode, the project's copy or the global one, configured by the project's `dresscode.neon` alone and by `--use nette` without one. How it runs, what it relies on in DressCode and the decisions behind it are in `docs/php-fixer.md`; read it before changing the hook.
 
 ### Per-project configuration: `.nette-claude.json`
